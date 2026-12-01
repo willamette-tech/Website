@@ -52,6 +52,10 @@ model User {
   isAdmin                Boolean   @default(false)
   isApproved             Boolean   @default(false)
   hasCompletedOnboarding Boolean   @default(false)
+  // Advent of Code numeric user ID, as shown on adventofcode.com/settings
+  // ("anonymous user #123456"). Self-reported by the member; unique so two
+  // members cannot claim the same AoC account.
+  aocUserId              Int?      @unique
   createdAt              DateTime  @default(now())
 
   accounts           Account[]

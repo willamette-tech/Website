@@ -83,6 +83,18 @@ This chart consequently renders **no Secrets**:
   `postgresql.enabled=false` and point the app at an external database, in
   which case add it to this Secret.
 
+  The Advent of Code leaderboard is optional and reads its settings from the
+  same Secret: `AOC_LEADERBOARD_ID`, `AOC_SESSION` (the AoC `session` cookie of
+  an account on the club's private leaderboard) and `AOC_JOIN_CODE`. Without
+  the first two, the leaderboard stays hidden. The session cookie expires about
+  once a month, so refresh it before each December:
+
+  ```sh
+  kubectl patch secret wu-tech-website-tech-club-secrets --namespace cssa \
+    --type merge -p '{"stringData":{"AOC_LEADERBOARD_ID":"...","AOC_SESSION":"...","AOC_JOIN_CODE":"..."}}'
+  kubectl rollout restart deployment --namespace cssa wu-tech-website-tech-club
+  ```
+
 The GitHub OAuth app's callback URL must be
 `https://<ingress.host>/api/auth/callback/github`.
 

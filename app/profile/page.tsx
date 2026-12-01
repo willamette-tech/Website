@@ -3,6 +3,9 @@ import Link from "next/link"
 import { auth } from "@/lib/auth"
 import { ProfileForm } from "./profile-form"
 import { theme } from "@/lib/theme"
+import { prisma } from "@/lib/prisma"
+import { getAocConfig } from "@/lib/advent-of-code"
+import { AdventOfCodeForm } from "./advent-of-code-form"
 
 export default async function ProfilePage() {
   const session = await auth()
@@ -10,6 +13,14 @@ export default async function ProfilePage() {
   if (!session?.user) {
     redirect("/login")
   }
+
+  const aocConfig = getAocConfig()
+  const aocUser = aocConfig
+    ? await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { aocUserId: true },
+      })
+    : null
 
   return (
     <div className="min-h-screen bg-theme-bg py-12">
@@ -86,6 +97,19 @@ export default async function ProfilePage() {
               email={session.user.email || ""}
             />
           </div>
+
+          {aocConfig && (
+            <div id="advent-of-code" className={`${theme.card.className} p-6 md:p-8 mt-8 scroll-mt-24`}>
+              <h2 className={`text-xl ${theme.text.heading}`}>Advent of Code</h2>
+              <p className={`mt-1 mb-6 ${theme.text.muted}`}>
+                Link your Advent of Code account to appear on the club leaderboard on the homepage every December.
+              </p>
+              <AdventOfCodeForm
+                currentAocUserId={aocUser?.aocUserId ?? null}
+                joinCode={aocConfig.joinCode}
+              />
+            </div>
+          )}
         </div>
       </div>
     </div>
