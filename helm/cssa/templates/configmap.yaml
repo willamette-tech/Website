@@ -11,6 +11,11 @@ data:
   # no env, and NextAuth needs the public origin to set secure cookies.
   NEXTAUTH_URL: {{ include "tech-club.appUrl" . | quote }}
   {{- end }}
+  {{- with .Values.adventOfCode }}
+  {{- if and .leaderboardId (not (hasKey $env "AOC_LEADERBOARD_ID")) }}
+  AOC_LEADERBOARD_ID: {{ .leaderboardId | toString | quote }}
+  {{- end }}
+  {{- end }}
   {{- range $key, $value := $env }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}

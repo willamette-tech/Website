@@ -6,6 +6,8 @@ import { ContributionGraph } from "@/components/contribution-graph"
 import { FeaturedProjects } from "@/components/featured-projects"
 import { PointsLeaderboard } from "@/components/points-leaderboard"
 import { getPointsLeaderboard } from "@/lib/points"
+import { AdventOfCodeLeaderboard } from "@/components/advent-of-code-leaderboard"
+import { getActiveAocYear, getAocStandings } from "@/lib/advent-of-code"
 
 export default async function Home() {
   const recentPosts = await prisma.post.findMany({
@@ -28,6 +30,11 @@ export default async function Home() {
   })
 
   const topMembers = await getPointsLeaderboard(10)
+
+  // Seasonal: only during December (AoC time), and only if the club's private
+  // leaderboard is configured and reachable.
+  const aocYear = getActiveAocYear()
+  const aocStandings = aocYear === null ? null : await getAocStandings(aocYear, 10)
 
   return (
     <div className="min-h-screen bg-theme-bg">
@@ -106,6 +113,51 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      {/* Advent of Code (December only) */}
+      {aocStandings && (
+        <section className={theme.section}>
+          <div className={theme.container}>
+            <div className="flex justify-between items-end mb-8">
+              <div>
+                <h2 className={`text-3xl ${theme.text.heading}`}>
+                  Advent of Code {aocStandings.year}
+                </h2>
+                <p className={`mt-2 ${theme.text.muted}`}>
+                  {aocStandings.numDays} days of programming puzzles. How is the club doing?
+                </p>
+              </div>
+              <a
+                href={`https://adventofcode.com/${aocStandings.year}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-accent hover:text-accent-hover font-medium flex items-center gap-1 transition-colors"
+              >
+                Puzzles
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+            <div className={`${theme.card.className} p-6`}>
+              {aocStandings.members.length > 0 ? (
+                <AdventOfCodeLeaderboard members={aocStandings.members} />
+              ) : (
+                <p className="text-sm text-theme-muted text-center py-4">
+                  No one is on the board yet. Be the first!
+                </p>
+              )}
+              <div className="mt-4 pt-4 border-t border-theme-border text-sm text-theme-muted">
+                Want to compete?{" "}
+                <Link href="/profile#advent-of-code" className="text-accent hover:text-accent-hover font-medium">
+                  Link your Advent of Code account
+                </Link>{" "}
+                and join the club&apos;s private leaderboard.
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Featured Projects */}
       {featuredProjects.length > 0 && (

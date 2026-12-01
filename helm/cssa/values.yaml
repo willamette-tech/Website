@@ -117,6 +117,22 @@ env:
 # until it exists. helm/README.md has the kubectl command.
 existingSecret: ""
 
+# Advent of Code leaderboard on the homepage (December only). The leaderboard
+# ID is not secret and goes into the ConfigMap. The AoC session cookie (a
+# credential) and the join code (anyone holding it can join the club's board)
+# come from their own hand-made Secret, kept separate so the cookie can be
+# refreshed (it expires about monthly) without touching the app's other
+# credentials. The references are optional: until that Secret exists the pod
+# still starts and the leaderboard just stays hidden. helm/README.md has the
+# kubectl command.
+adventOfCode:
+  leaderboardId: "5804003"
+  secret:
+    # Defaults to <fullname>-aoc.
+    name: ""
+    sessionKey: AOC_SESSION
+    joinCodeKey: AOC_JOIN_CODE
+
 # PostgreSQL subchart configuration
 postgresql:
   enabled: true

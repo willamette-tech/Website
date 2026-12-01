@@ -100,10 +100,27 @@ spec:
             # exists. See helm/README.md.
             - secretRef:
                 name: {{ include "tech-club.secretName" . }}
-          {{- if .Values.postgresql.enabled }}
           env:
+            {{- if .Values.postgresql.enabled }}
             {{- include "tech-club.dbEnv" . | nindent 12 }}
-          {{- end }}
+            {{- end }}
+            # Advent of Code session cookie and join code. Optional, so the pod
+            # starts (with the leaderboard hidden) until the hand-made Secret
+            # exists. Pods read them at start: run `kubectl rollout restart`
+            # after changing the Secret.
+            {{- $aocSecret := ((.Values.adventOfCode | default dict).secret | default dict) }}
+            - name: AOC_SESSION
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tech-club.aocSecretName" . }}
+                  key: {{ $aocSecret.sessionKey | default "AOC_SESSION" }}
+                  optional: true
+            - name: AOC_JOIN_CODE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "tech-club.aocSecretName" . }}
+                  key: {{ $aocSecret.joinCodeKey | default "AOC_JOIN_CODE" }}
+                  optional: true
           {{- with .Values.healthCheck.livenessProbe }}
           livenessProbe:
             {{- toYaml . | nindent 12 }}
