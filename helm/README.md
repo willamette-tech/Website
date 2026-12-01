@@ -83,17 +83,30 @@ This chart consequently renders **no Secrets**:
   `postgresql.enabled=false` and point the app at an external database, in
   which case add it to this Secret.
 
-  The Advent of Code leaderboard is optional and reads its settings from the
-  same Secret: `AOC_LEADERBOARD_ID`, `AOC_SESSION` (the AoC `session` cookie of
-  an account on the club's private leaderboard) and `AOC_JOIN_CODE`. Without
-  the first two, the leaderboard stays hidden. The session cookie expires about
-  once a month, so refresh it before each December:
+- **Advent of Code credentials come from their own optional Secret**, named
+  `<release>-tech-club-aoc` (override with `adventOfCode.secret.name`), with
+  keys `AOC_SESSION` and `AOC_JOIN_CODE`. Only the leaderboard ID is in
+  `values.yaml`. Until this Secret exists the app runs normally with the
+  homepage leaderboard hidden.
+  - `AOC_SESSION` is the `session` cookie of an AoC account on the club's
+    private leaderboard (browser dev tools → Cookies → adventofcode.com). It
+    expires about once a month, so set it fresh before each December.
+  - `AOC_JOIN_CODE` is the private leaderboard's join code. It is shown to
+    signed-in members on their profile page, and is kept out of the repo so
+    only they can find it.
 
   ```sh
-  kubectl patch secret wu-tech-website-tech-club-secrets --namespace cssa \
-    --type merge -p '{"stringData":{"AOC_LEADERBOARD_ID":"...","AOC_SESSION":"...","AOC_JOIN_CODE":"..."}}'
+  kubectl create secret generic wu-tech-website-tech-club-aoc \
+    --namespace cssa \
+    --from-literal=AOC_SESSION='...' \
+    --from-literal=AOC_JOIN_CODE='...' \
+    --dry-run=client -o yaml | kubectl apply -f -
+  # Env vars are read at pod start, so restart to pick them up:
   kubectl rollout restart deployment --namespace cssa wu-tech-website-tech-club
   ```
+
+  The `--dry-run | apply` form both creates the Secret and replaces it, e.g.
+  for an expired cookie. It replaces the whole Secret, so always pass both keys.
 
 The GitHub OAuth app's callback URL must be
 `https://<ingress.host>/api/auth/callback/github`.

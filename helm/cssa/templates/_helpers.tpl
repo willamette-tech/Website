@@ -72,6 +72,15 @@ here could never be corrected after the first sync.
 {{- end }}
 
 {{/*
+Hand-made Secret holding the Advent of Code session cookie and join code
+(optional).
+*/}}
+{{- define "tech-club.aocSecretName" -}}
+{{- $secret := ((.Values.adventOfCode | default dict).secret | default dict) -}}
+{{- default (printf "%s-aoc" (include "tech-club.fullname" .)) $secret.name }}
+{{- end }}
+
+{{/*
 Container image for the app. The repository lives at image.server.name because
 the cluster chart renders --set image.server.name=<repo> from its `images:`
 alias, and argocd-image-updater writes that same path (plus image.server.tag).
