@@ -15,12 +15,17 @@ export default async function ProfilePage() {
   }
 
   const aocConfig = getAocConfig()
+  // Read approval from the database, not the session: the session token only
+  // refreshes on sign-in, so it can lag behind an admin approving someone.
   const aocUser = aocConfig
     ? await prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { aocUserId: true },
+        select: { aocUserId: true, isApproved: true, isAdmin: true },
       })
     : null
+  // Anyone holding the join code can join the club's AoC leaderboard, so it is
+  // only shown to approved members.
+  const canSeeJoinCode = !!aocUser && (aocUser.isApproved || aocUser.isAdmin)
 
   return (
     <div className="min-h-screen bg-theme-bg py-12">
@@ -106,7 +111,8 @@ export default async function ProfilePage() {
               </p>
               <AdventOfCodeForm
                 currentAocUserId={aocUser?.aocUserId ?? null}
-                joinCode={aocConfig.joinCode}
+                joinCode={canSeeJoinCode ? aocConfig.joinCode : null}
+                awaitingApproval={!canSeeJoinCode}
               />
             </div>
           )}

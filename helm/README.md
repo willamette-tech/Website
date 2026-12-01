@@ -91,8 +91,8 @@ This chart consequently renders **no Secrets**:
   - `AOC_SESSION` is the `session` cookie of an AoC account on the club's
     private leaderboard (browser dev tools → Cookies → adventofcode.com). It
     expires about once a month, so set it fresh before each December.
-  - `AOC_JOIN_CODE` is the private leaderboard's join code. It is shown to
-    signed-in members on their profile page, and is kept out of the repo so
+  - `AOC_JOIN_CODE` is the private leaderboard's join code. It is shown to approved
+    members on their profile page, and is kept out of the repo so
     only they can find it.
 
   ```sh

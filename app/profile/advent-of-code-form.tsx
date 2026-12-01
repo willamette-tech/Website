@@ -7,9 +7,15 @@ import { theme } from "@/lib/theme"
 interface AdventOfCodeFormProps {
   currentAocUserId: number | null
   joinCode: string | null
+  /** Not yet approved: the join code is withheld until an admin approves them. */
+  awaitingApproval: boolean
 }
 
-export function AdventOfCodeForm({ currentAocUserId, joinCode }: AdventOfCodeFormProps) {
+export function AdventOfCodeForm({
+  currentAocUserId,
+  joinCode,
+  awaitingApproval,
+}: AdventOfCodeFormProps) {
   const [value, setValue] = useState(currentAocUserId?.toString() ?? "")
   const [linkedId, setLinkedId] = useState(currentAocUserId)
   const [isLoading, setIsLoading] = useState(false)
@@ -74,7 +80,13 @@ export function AdventOfCodeForm({ currentAocUserId, joinCode }: AdventOfCodeFor
           </a>
           .
         </li>
-        {joinCode && (
+        {awaitingApproval && (
+          <li>
+            Join the club&apos;s private leaderboard. The join code appears here once a
+            club admin approves your membership.
+          </li>
+        )}
+        {!awaitingApproval && joinCode && (
           <li>
             Join the club&apos;s{" "}
             <a
