@@ -94,7 +94,7 @@ export async function ClusterWidget() {
               value={percent(average(online.map((n) => n.memoryUsage)))}
             />
             <Figure
-              label={host ? `Proxmox CPU · memory ${percent(hostMemory)}` : "Proxmox"}
+              label={host ? `Control Plane CPU · memory ${percent(hostMemory)}` : "Control Plane"}
               value={host ? percent(host.cpuUsage) : "–"}
             />
           </div>
