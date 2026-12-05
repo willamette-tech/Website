@@ -66,7 +66,12 @@ const QUERIES = {
   // still be matched to its name when it is scraped by IP address.
   nodeUname: `max by (instance, nodename) (last_over_time(node_uname_info{${NODE_EXPORTER_INSTANCE}}[7d]))`,
   nodeMode: `node_cluster_mode{${NODE_EXPORTER_INSTANCE}} == 1`,
-  nodeCpu: `1 - avg by (instance) (rate(node_cpu_seconds_total{${NODE_EXPORTER_INSTANCE},mode="idle"}[2m]))`,
+  // Share of CPU time not spent idle, as a ratio of the node's own total CPU
+  // time rather than "1 - idle rate": right after a node starts being scraped
+  // (e.g. after a reboot) the rate window is only partly filled, the counters
+  // appear to advance well under 1s per second, and "1 - idle" reads an idle
+  // node as 40-60% busy. A ratio of two rates over the same window cancels out.
+  nodeCpu: `1 - sum by (instance, node) (rate(node_cpu_seconds_total{${NODE_EXPORTER_INSTANCE},mode=~"idle|iowait"}[2m])) / sum by (instance, node) (rate(node_cpu_seconds_total{${NODE_EXPORTER_INSTANCE}}[2m]))`,
   nodeMemUsage: `1 - node_memory_MemAvailable_bytes{${NODE_EXPORTER_INSTANCE}} / node_memory_MemTotal_bytes{${NODE_EXPORTER_INSTANCE}}`,
   nodeMemTotal: `node_memory_MemTotal_bytes{${NODE_EXPORTER_INSTANCE}}`,
   pveUp: `pve_up{${PVE_NODE}}`,
