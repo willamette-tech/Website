@@ -158,7 +158,7 @@ export function ClusterDashboard({ initial }: { initial: ClusterSummary }) {
 
       {/* Proxmox host */}
       <section>
-        <h2 className={`text-xl ${theme.text.heading} mb-4`}>Proxmox</h2>
+        <h2 className={`text-xl ${theme.text.heading} mb-4`}>Control Plane</h2>
         {proxmox.length === 0 ? (
           <div className={`${theme.card.className} p-6 text-sm text-theme-muted`}>Unavailable</div>
         ) : (
