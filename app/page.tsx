@@ -1,8 +1,10 @@
+import { Suspense } from "react"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { theme } from "@/lib/theme"
 import { upcomingWhere } from "@/lib/events"
 import { ContributionGraph } from "@/components/contribution-graph"
+import { ClusterWidget } from "@/components/cluster-widget"
 import { FeaturedProjects } from "@/components/featured-projects"
 import { PointsLeaderboard } from "@/components/points-leaderboard"
 import { getPointsLeaderboard } from "@/lib/points"
@@ -189,6 +191,11 @@ export default async function Home() {
           <ContributionGraph />
         </div>
       </section>
+
+      {/* Cluster (streams in; renders nothing until monitoring has data) */}
+      <Suspense fallback={null}>
+        <ClusterWidget />
+      </Suspense>
 
       {/* Top Members by Points */}
       {topMembers.length > 0 && (
