@@ -44,10 +44,14 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
+          # The format=long sha tag (full 40-character commit hash) is the one
+          # argocd-image-updater watches (allowTags ^[0-9a-f]{40}$), so merges
+          # to main deploy without a manual restart.
           tags: |
             type=ref,event=branch
             type=ref,event=pr
             type=sha,prefix=
+            type=sha,prefix=,format=long
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build and push
