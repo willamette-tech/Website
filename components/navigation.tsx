@@ -49,6 +49,12 @@ export async function Navigation() {
               >
                 Projects
               </Link>
+              <Link
+                href="/cluster"
+                className="px-3 py-2 text-sm font-medium text-theme-secondary hover:text-theme-primary hover:bg-theme-hover rounded-lg transition-colors"
+              >
+                Cluster
+              </Link>
             </div>
           </div>
 
