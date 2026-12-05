@@ -2,13 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { theme } from "@/lib/theme"
-import type {
-  ClusterSummary,
-  ComponentStatus,
-  NodeMetrics,
-  NodeMode,
-  ProxmoxHost,
-} from "@/lib/cluster-metrics"
+import type { ClusterSummary, NodeMetrics, NodeMode, ProxmoxHost } from "@/lib/cluster-metrics"
 
 const REFRESH_MS = 30_000
 
@@ -40,13 +34,11 @@ const MODE_STYLES: Record<NodeMode, { label: string; tile: string; dot: string }
   },
 }
 
-const STATUS_DOT: Record<ComponentStatus, string> = {
+const STATUS_DOT: Record<"up" | "down" | "unavailable", string> = {
   up: "bg-green-500",
   down: "bg-red-500",
   unavailable: "bg-gray-300 dark:bg-gray-600",
 }
-
-const UNAVAILABLE = <span className="text-theme-muted">unavailable</span>
 
 function formatPercent(value: number | null) {
   return value === null ? null : `${Math.round(Math.min(Math.max(value, 0), 1) * 100)}%`
@@ -110,24 +102,6 @@ function NodeTile({ node }: { node: NodeMetrics }) {
   )
 }
 
-function Stat({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex justify-between py-1.5 text-sm">
-      <span className="text-theme-secondary">{label}</span>
-      <span className="font-medium text-theme-primary">{value}</span>
-    </div>
-  )
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className={`${theme.card.className} p-6`}>
-      <h2 className={`text-lg ${theme.text.heading} mb-3`}>{title}</h2>
-      {children}
-    </div>
-  )
-}
-
 function ProxmoxRow({ host }: { host: ProxmoxHost }) {
   const memory =
     host.memoryUsedBytes !== null && host.memoryTotalBytes
@@ -177,10 +151,7 @@ export function ClusterDashboard({ initial }: { initial: ClusterSummary }) {
     acc[n.mode] = (acc[n.mode] ?? 0) + 1
     return acc
   }, {})
-  const { kubernetes, slurm, proxmox } = data
-  const podEntries = kubernetes.pods
-    ? Object.entries(kubernetes.pods).filter(([, n]) => n > 0)
-    : null
+  const { proxmox } = data
 
   return (
     <div className="space-y-8">
@@ -212,54 +183,21 @@ export function ClusterDashboard({ initial }: { initial: ClusterSummary }) {
         </div>
       </section>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card title="Kubernetes">
-          {kubernetes.controlPlane.map((c) => (
-            <Stat
-              key={c.name}
-              label={c.name}
-              value={
-                <span className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${STATUS_DOT[c.status]}`} />
-                  {c.status === "unavailable" ? UNAVAILABLE : c.status === "up" ? "Healthy" : "Down"}
-                </span>
-              }
-            />
-          ))}
-          <Stat
-            label="Nodes ready"
-            value={
-              kubernetes.nodesReady !== null && kubernetes.nodesTotal !== null
-                ? `${kubernetes.nodesReady} / ${kubernetes.nodesTotal}`
-                : UNAVAILABLE
-            }
-          />
-          <div className="mt-2 pt-2 border-t border-theme-border">
-            {podEntries === null ? (
-              <Stat label="Pods" value={UNAVAILABLE} />
-            ) : (
-              podEntries.map(([phase, n]) => <Stat key={phase} label={`Pods ${phase.toLowerCase()}`} value={n} />)
-            )}
+      {/* Proxmox host */}
+      <section>
+        <h2 className={`text-xl ${theme.text.heading} mb-4`}>Proxmox</h2>
+        {proxmox.length === 0 ? (
+          <div className={`${theme.card.className} p-6 text-sm text-theme-muted`}>Unavailable</div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {proxmox.map((host) => (
+              <div key={host.name} className={`${theme.card.className} px-6 py-4`}>
+                <ProxmoxRow host={host} />
+              </div>
+            ))}
           </div>
-        </Card>
-
-        <Card title="Slurm">
-          <Stat label="Jobs running" value={slurm.jobsRunning ?? UNAVAILABLE} />
-          <Stat label="Jobs queued" value={slurm.jobsPending ?? UNAVAILABLE} />
-        </Card>
-
-        <Card title="Proxmox hosts">
-          {proxmox.length === 0 ? (
-            <p className="text-sm text-theme-muted">Unavailable</p>
-          ) : (
-            <div className="divide-y divide-theme-border">
-              {proxmox.map((host) => (
-                <ProxmoxRow key={host.name} host={host} />
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
+        )}
+      </section>
 
       <p className="text-xs text-theme-muted">
         Updated{" "}

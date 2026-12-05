@@ -1,4 +1,6 @@
-// Summary of the club cluster for the public /cluster page.
+// Raw node stats for the public /cluster page: the compute nodes and the
+// Proxmox host. Deliberately no services, VMs or pods, beyond which mode
+// (Kubernetes or Slurm) each node is running in.
 //
 // Every figure is optional: Prometheus may be unreachable, an exporter may not
 // be deployed yet (pve-exporter), or a node may be powered off. Missing data is
@@ -8,8 +10,6 @@
 //   - node_exporter on :9100 on every node, plus a textfile-collector metric
 //     node_cluster_mode{mode="kubernetes"|"slurm"} = 1 saying what the node is
 //     currently running as.
-//   - kube-state-metrics and the control-plane jobs from kube-prometheus-stack.
-//   - A Slurm exporter (vpenso/prometheus-slurm-exporter metric names).
 //   - prometheus-pve-exporter for the Proxmox hosts.
 
 import { queryPrometheus, type PromSample } from "@/lib/prometheus"
@@ -31,13 +31,6 @@ export interface NodeMetrics {
   memoryTotalBytes: number | null
 }
 
-export type ComponentStatus = "up" | "down" | "unavailable"
-
-export interface ControlPlaneComponent {
-  name: string
-  status: ComponentStatus
-}
-
 export interface ProxmoxHost {
   name: string
   up: boolean | null
@@ -51,17 +44,6 @@ export interface ClusterSummary {
   generatedAt: string
   prometheusReachable: boolean
   nodes: NodeMetrics[]
-  kubernetes: {
-    controlPlane: ControlPlaneComponent[]
-    nodesReady: number | null
-    nodesTotal: number | null
-    /** Pod counts by phase (Running, Pending, ...), or null if unavailable. */
-    pods: Record<string, number> | null
-  }
-  slurm: {
-    jobsRunning: number | null
-    jobsPending: number | null
-  }
   /** Empty when pve-exporter isn't reporting (e.g. not deployed yet). */
   proxmox: ProxmoxHost[]
 }
@@ -75,13 +57,6 @@ export function getClusterNodeNames(): string[] {
   return Array.from({ length: 14 }, (_, i) => `n${String(i + 1).padStart(2, "0")}`)
 }
 
-const CONTROL_PLANE_JOBS: Array<{ job: string; name: string }> = [
-  { job: "apiserver", name: "API server" },
-  { job: "kube-scheduler", name: "Scheduler" },
-  { job: "kube-controller-manager", name: "Controller manager" },
-  { job: "kube-etcd", name: "etcd" },
-]
-
 const NODE_EXPORTER_INSTANCE = 'instance=~".+:9100"'
 const PVE_NODE = 'id=~"node/.+"'
 
@@ -94,12 +69,6 @@ const QUERIES = {
   nodeCpu: `1 - avg by (instance) (rate(node_cpu_seconds_total{${NODE_EXPORTER_INSTANCE},mode="idle"}[2m]))`,
   nodeMemUsage: `1 - node_memory_MemAvailable_bytes{${NODE_EXPORTER_INSTANCE}} / node_memory_MemTotal_bytes{${NODE_EXPORTER_INSTANCE}}`,
   nodeMemTotal: `node_memory_MemTotal_bytes{${NODE_EXPORTER_INSTANCE}}`,
-  controlPlane: `max by (job) (up{job=~"${CONTROL_PLANE_JOBS.map((c) => c.job).join("|")}"})`,
-  k8sNodesReady: `sum(kube_node_status_condition{condition="Ready",status="true"})`,
-  k8sNodesTotal: `count(kube_node_info)`,
-  pods: `sum by (phase) (kube_pod_status_phase)`,
-  slurmRunning: `sum(slurm_queue_running)`,
-  slurmPending: `sum(slurm_queue_pending)`,
   pveUp: `pve_up{${PVE_NODE}}`,
   pveCpu: `pve_cpu_usage_ratio{${PVE_NODE}}`,
   pveMemUsed: `pve_memory_usage_bytes{${PVE_NODE}}`,
@@ -113,11 +82,6 @@ type QueryKey = keyof typeof QUERIES
 function hostOf(instance: string): string {
   const host = instance.replace(/:\d+$/, "").replace(/^\[|\]$/g, "")
   return /^[\d.:]+$/.test(host) ? host : host.split(".")[0]
-}
-
-/** A single scalar from an aggregation query, or null if absent. */
-function scalar(samples: PromSample[] | null): number | null {
-  return samples && samples.length > 0 ? samples[0].value : null
 }
 
 export async function getClusterMetrics(): Promise<ClusterSummary> {
@@ -182,26 +146,6 @@ export async function getClusterMetrics(): Promise<ClusterSummary> {
     }
   })
 
-  const controlPlaneByJob = new Map(
-    (r.controlPlane ?? []).map((s) => [s.labels.job, s.value])
-  )
-  const controlPlane: ControlPlaneComponent[] = CONTROL_PLANE_JOBS.map(({ job, name }) => {
-    const value = controlPlaneByJob.get(job)
-    return {
-      name,
-      status: value === undefined ? "unavailable" : value >= 1 ? "up" : "down",
-    }
-  })
-
-  const pods =
-    r.pods && r.pods.length > 0
-      ? Object.fromEntries(
-          r.pods
-            .filter((s) => s.labels.phase)
-            .map((s) => [s.labels.phase, Math.round(s.value)])
-        )
-      : null
-
   // Proxmox hosts, keyed by pve-exporter's id label ("node/<name>").
   const pveNames = new Set<string>()
   const pveBy = (samples: PromSample[] | null) => {
@@ -233,16 +177,6 @@ export async function getClusterMetrics(): Promise<ClusterSummary> {
     generatedAt: new Date().toISOString(),
     prometheusReachable,
     nodes,
-    kubernetes: {
-      controlPlane,
-      nodesReady: scalar(r.k8sNodesReady),
-      nodesTotal: scalar(r.k8sNodesTotal),
-      pods,
-    },
-    slurm: {
-      jobsRunning: scalar(r.slurmRunning),
-      jobsPending: scalar(r.slurmPending),
-    },
     proxmox,
   }
 }
